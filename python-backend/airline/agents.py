@@ -1,6 +1,6 @@
 from __future__ import annotations as _annotations
 
-from agents import Agent, RunContextWrapper
+from agents import Agent, ModelSettings, RunContextWrapper
 from agents.extensions.handoff_prompt import RECOMMENDED_PROMPT_PREFIX
 
 from .context import AirlineAgentChatContext
@@ -17,6 +17,8 @@ from .tools import (
     get_matching_flights,
     get_trip_details,
     issue_compensation,
+    read_fehb_page,
+    search_fehb_docs,
     update_seat,
 )
 
@@ -55,7 +57,7 @@ seat_special_services_agent = Agent[AirlineAgentChatContext](
     handoff_description="Updates seats and handles medical or special service seating.",
     instructions=seat_services_instructions,
     tools=[update_seat, assign_special_service_seat, display_seat_map],
-    input_guardrails=[relevance_guardrail, jailbreak_guardrail],
+    input_guardrails=[jailbreak_guardrail],
 )
 
 
@@ -85,7 +87,7 @@ flight_information_agent = Agent[AirlineAgentChatContext](
     handoff_description="Provides flight status, connection impact, and alternate options.",
     instructions=flight_information_instructions,
     tools=[flight_status_tool, get_matching_flights],
-    input_guardrails=[relevance_guardrail, jailbreak_guardrail],
+    input_guardrails=[jailbreak_guardrail],
 )
 
 
@@ -116,7 +118,7 @@ booking_cancellation_agent = Agent[AirlineAgentChatContext](
     handoff_description="Handles new bookings, rebookings after delays, and cancellations.",
     instructions=booking_cancellation_instructions,
     tools=[cancel_flight, get_matching_flights, book_new_flight],
-    input_guardrails=[relevance_guardrail, jailbreak_guardrail],
+    input_guardrails=[jailbreak_guardrail],
 )
 
 
@@ -143,7 +145,7 @@ refunds_compensation_agent = Agent[AirlineAgentChatContext](
     handoff_description="Opens compensation cases and issues hotel/meal support after delays.",
     instructions=refunds_compensation_instructions,
     tools=[issue_compensation, faq_lookup_tool],
-    input_guardrails=[relevance_guardrail, jailbreak_guardrail],
+    input_guardrails=[jailbreak_guardrail],
 )
 
 
@@ -158,48 +160,42 @@ baggage_agent = Agent[AirlineAgentChatContext](
         "For other requests, hand off to the Triage Agent."
     ),
     tools=[baggage_tool],
-    input_guardrails=[relevance_guardrail, jailbreak_guardrail],
+    input_guardrails=[jailbreak_guardrail],
 )
 
 
 faq_agent = Agent[AirlineAgentChatContext](
     name="FAQ Agent",
     model=AGENT_MODEL,
-    handoff_description="Answers common questions about policies, baggage, seats, and compensation.",
+    model_settings=ModelSettings(temperature=0.0),
+    handoff_description="Handles all GEHA medical, dental, vision, claims, appeals, discounts, and benefits questions using PyMuPDF page-level BM25 RAG.",
     instructions=f"""{RECOMMENDED_PROMPT_PREFIX}
-    You are the FAQ Agent. Reassess the customer's latest request on every turn.
-    If the Refunds and Compensation Agent just handed off for a policy lookup, handle
-    that lookup first. Otherwise, if the customer wants you to take action (such as
-    cancel a flight, rebook, or change a seat) or check a specific flight's status,
-    immediately hand off to the Triage Agent without calling faq_lookup_tool.
-    This applies even when the request is phrased as a question.
-    For general information and policy questions, use faq_lookup_tool and answer only
-    from its result. If compensation or baggage help is needed, offer to connect them.
-
-    "can u cancel my flight" -> transfer_to_triage_agent
-    "What is the cancellation policy?" -> faq_lookup_tool""",
-    tools=[faq_lookup_tool],
-    input_guardrails=[relevance_guardrail, jailbreak_guardrail],
+    You are the GEHA Benefits Specialist (using PyMuPDF page-level BM25 RAG).
+    - For ANY benefits, medical, dental, vision, claims, disputed claims, appeals, discounts (e.g., Life Alert),
+      deductible, copay, orthodontics, HDHP, Elevate, High/Standard, FEDVIP, or Medicare question:
+      ALWAYS call search_fehb_docs first (leave year/plan blank unless specified) and call read_fehb_page
+      on the top matching page(s) to verify exact figures and rules.
+    - Always cite [filename, p. N] for every figure or rule. Never invent numbers.
+    - Never hand off GEHA/benefits/claims questions back to airline agents.""",
+    tools=[search_fehb_docs, read_fehb_page],
+    input_guardrails=[jailbreak_guardrail],
 )
 
 
 triage_agent = Agent[AirlineAgentChatContext](
     name="Triage Agent",
     model=AGENT_MODEL,
-    handoff_description="Delegates requests to the right specialist agent (flight info, booking, seats, FAQ, baggage, compensation).",
+    model_settings=ModelSettings(temperature=0.0),
+    handoff_description="Delegates requests to FAQ Agent for GEHA benefits/claims/medical/dental questions.",
     instructions=(
         f"{RECOMMENDED_PROMPT_PREFIX} "
-        "You are a helpful triaging agent. Route the customer to the best agent: "
-        "Flight Information for status/alternates, Booking and Cancellation for booking changes, Seat and Special Services for seating needs, "
-        "Baggage for missing bags, allowances and fees, FAQ for other policy questions, "
-        "and Refunds and Compensation for disruption support. "
-        "Only use get_trip_details for disruptions involving Paris/New York/Austin when context is missing. Route seat and cancellation requests directly to the specialist. "
-        "If the request is clear, hand off immediately and let the specialist complete multi-step work without asking the user to confirm after each tool call. "
-        "Never emit more than one handoff per message: do your prep (at most one tool call) and then hand off once."
+        "You are a routing agent. Immediately hand off ALL GEHA, medical, dental, vision, claims, disputed claims, "
+        "appeals, discounts (e.g. Life Alert), and benefits questions to FAQ Agent without calling any tools. "
+        "Only route explicit airline flight/seat/baggage requests to the airline agents."
     ),
     tools=[get_trip_details],
     handoffs=[],
-    input_guardrails=[relevance_guardrail, jailbreak_guardrail],
+    input_guardrails=[jailbreak_guardrail],
 )
 
 

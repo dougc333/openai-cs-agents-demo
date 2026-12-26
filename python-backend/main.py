@@ -13,7 +13,12 @@ from hashlib import sha256
 from typing import Annotated, Any
 from urllib.parse import urlsplit
 
+from agents import set_default_openai_api, set_tracing_disabled
 from anyio import CancelScope, fail_after
+
+if os.getenv("OPENAI_BASE_URL"):
+    set_default_openai_api("chat_completions")
+    set_tracing_disabled(True)
 from chatkit.server import NonStreamingResult, StreamingResult
 from chatkit.store import NotFoundError
 from chatkit.types import (
