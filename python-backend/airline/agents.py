@@ -57,7 +57,7 @@ seat_special_services_agent = Agent[AirlineAgentChatContext](
     handoff_description="Updates seats and handles medical or special service seating.",
     instructions=seat_services_instructions,
     tools=[update_seat, assign_special_service_seat, display_seat_map],
-    input_guardrails=[jailbreak_guardrail],
+    input_guardrails=[relevance_guardrail, jailbreak_guardrail],
 )
 
 
@@ -87,7 +87,7 @@ flight_information_agent = Agent[AirlineAgentChatContext](
     handoff_description="Provides flight status, connection impact, and alternate options.",
     instructions=flight_information_instructions,
     tools=[flight_status_tool, get_matching_flights],
-    input_guardrails=[jailbreak_guardrail],
+    input_guardrails=[relevance_guardrail, jailbreak_guardrail],
 )
 
 
@@ -118,7 +118,7 @@ booking_cancellation_agent = Agent[AirlineAgentChatContext](
     handoff_description="Handles new bookings, rebookings after delays, and cancellations.",
     instructions=booking_cancellation_instructions,
     tools=[cancel_flight, get_matching_flights, book_new_flight],
-    input_guardrails=[jailbreak_guardrail],
+    input_guardrails=[relevance_guardrail, jailbreak_guardrail],
 )
 
 
@@ -145,7 +145,7 @@ refunds_compensation_agent = Agent[AirlineAgentChatContext](
     handoff_description="Opens compensation cases and issues hotel/meal support after delays.",
     instructions=refunds_compensation_instructions,
     tools=[issue_compensation, faq_lookup_tool],
-    input_guardrails=[jailbreak_guardrail],
+    input_guardrails=[relevance_guardrail, jailbreak_guardrail],
 )
 
 
@@ -160,7 +160,7 @@ baggage_agent = Agent[AirlineAgentChatContext](
         "For other requests, hand off to the Triage Agent."
     ),
     tools=[baggage_tool],
-    input_guardrails=[jailbreak_guardrail],
+    input_guardrails=[relevance_guardrail, jailbreak_guardrail],
 )
 
 
@@ -178,7 +178,7 @@ faq_agent = Agent[AirlineAgentChatContext](
     - Always cite [filename, p. N] for every figure or rule. Never invent numbers.
     - Never hand off GEHA/benefits/claims questions back to airline agents.""",
     tools=[search_fehb_docs, read_fehb_page],
-    input_guardrails=[jailbreak_guardrail],
+    input_guardrails=[relevance_guardrail, jailbreak_guardrail],
 )
 
 
@@ -195,7 +195,7 @@ triage_agent = Agent[AirlineAgentChatContext](
     ),
     tools=[get_trip_details],
     handoffs=[],
-    input_guardrails=[jailbreak_guardrail],
+    input_guardrails=[relevance_guardrail, jailbreak_guardrail],
 )
 
 
