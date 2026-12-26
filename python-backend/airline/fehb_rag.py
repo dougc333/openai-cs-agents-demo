@@ -132,10 +132,47 @@ def _ensure_index() -> sqlite3.Connection:
 
 
 _STOP_WORDS = {
-    "a", "an", "and", "are", "as", "at", "be", "by", "can", "do", "does", "for",
-    "from", "get", "have", "how", "i", "in", "is", "it", "me", "my", "of", "on",
-    "or", "our", "share", "that", "the", "their", "this", "to", "what", "when",
-    "where", "whether", "which", "who", "with", "you", "your",
+    "a",
+    "an",
+    "and",
+    "are",
+    "as",
+    "at",
+    "be",
+    "by",
+    "can",
+    "do",
+    "does",
+    "for",
+    "from",
+    "get",
+    "have",
+    "how",
+    "i",
+    "in",
+    "is",
+    "it",
+    "me",
+    "my",
+    "of",
+    "on",
+    "or",
+    "our",
+    "share",
+    "that",
+    "the",
+    "their",
+    "this",
+    "to",
+    "what",
+    "when",
+    "where",
+    "whether",
+    "which",
+    "who",
+    "with",
+    "you",
+    "your",
 }
 
 
@@ -185,7 +222,7 @@ def search_pages(
                        snippet(pages_fts, 4, '[', ']', ' ... ', 40) AS snippet
                 FROM pages_fts
                 JOIN pages p ON p.id = pages_fts.rowid
-                WHERE {' AND '.join(where)}
+                WHERE {" AND ".join(where)}
                 ORDER BY bm25(pages_fts)
                 LIMIT ?
             """

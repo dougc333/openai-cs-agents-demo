@@ -29,9 +29,7 @@ from .seats import CABINS, EXIT_ROWS, OCCUPIED, SEATS, seat_code, seating_faq
         "('hdhp', 'elevate', 'elevate-plus', 'high', 'standard', 'medicare', 'dental', 'fedvip', 'cdplus')."
     ),
 )
-async def search_fehb_docs(
-    query: str, year: str = "", plan: str = "", top_k: int = 5
-) -> str:
+async def search_fehb_docs(query: str, year: str = "", plan: str = "", top_k: int = 5) -> str:
     """Search GEHA FEHB medical plan documents and return cited snippets."""
     hits = _search_fehb_pages(query=query, year=year, plan=plan, top_k=top_k)
     if not hits:
