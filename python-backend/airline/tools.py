@@ -16,7 +16,42 @@ from .demo_data import (
     get_itinerary_for_flight,
     select_booking,
 )
+from .fehb_rag import read_page as _read_fehb_page
+from .fehb_rag import search_pages as _search_fehb_pages
 from .seats import CABINS, EXIT_ROWS, OCCUPIED, SEATS, seat_code, seating_faq
+
+
+@function_tool(
+    name_override="search_fehb_docs",
+    description_override=(
+        "Search GEHA FEHB medical & FEDVIP dental plan PDFs (2025, 2026, 2027 brochures, SBCs, guides, and forms) "
+        "using BM25 full-text search. Optionally filter by year (e.g. '2026') or plan "
+        "('hdhp', 'elevate', 'elevate-plus', 'high', 'standard', 'medicare', 'dental', 'fedvip', 'cdplus')."
+    ),
+)
+async def search_fehb_docs(
+    query: str, year: str = "", plan: str = "", top_k: int = 5
+) -> str:
+    """Search GEHA FEHB medical plan documents and return cited snippets."""
+    hits = _search_fehb_pages(query=query, year=year, plan=plan, top_k=top_k)
+    if not hits:
+        return "No matching GEHA FEHB document pages found."
+    lines = []
+    for i, h in enumerate(hits, start=1):
+        lines.append(
+            f"{i}. [{h['filename']}, p. {h['page']}] (year={h['year']}, plan={h['plan']}, type={h['doc_type']})\n"
+            f"   {h['snippet']}"
+        )
+    return "\n".join(lines)
+
+
+@function_tool(
+    name_override="read_fehb_page",
+    description_override="Read the full text of a specific page from a GEHA FEHB PDF returned by search_fehb_docs.",
+)
+async def read_fehb_page(filename: str, page: int) -> str:
+    """Read a specific page of a GEHA FEHB PDF."""
+    return _read_fehb_page(filename=filename, page=page)
 
 
 @function_tool(

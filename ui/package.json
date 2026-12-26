@@ -9,8 +9,8 @@
   "devEngines": {
     "runtime": {
       "name": "node",
-      "version": "26.x",
-      "onFail": "error"
+      "version": ">=22.0.0",
+      "onFail": "warn"
     }
   },
   "scripts": {
